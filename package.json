@@ -1,0 +1,21 @@
+{
+  "name": "agroverse-vr",
+  "version": "1.0.0",
+  "description": "AgroVerse VR — The Farmer's Journey | Advanced Realistic Farming Simulation with Three.js, WebXR and Meta IWSDK",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:https": "vite --mode https",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.14.0",
+    "@iwsdk/core": "^1.0.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "^1.2.0",
+    "vite": "^5.4.10"
+  }
+}

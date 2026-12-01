@@ -1,0 +1,59 @@
+Created At: 2026-10-27T15:07:47+05:30
+Completed At: 2026-10-27T15:07:47+05:30
+File Path: `file:///c:/Users/YADNESH/Desktop/Farmverse%20simulation/src/core/AssetManager.js`
+Total Lines: 417
+Total Bytes: 16284
+Showing lines 25 to 75
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+25:    this.totalToLoad = 6;
+26:   }
+27: 
+28:   async loadAll(onProgress) {
+29:     const assets = [
+30:       { key: 'tractor', url: '/models/tractor.glb?v=clear_glass_v3', weight: 15 },
+31:       { key: 'harvester', url: '/models/combine_harvester.glb', weight: 20 },
+32:       { key: 'cultivator', url: '/models/cultivator.glb', weight: 15 },
+33:       { key: 'trolley', url: '/models/trolley.glb', weight: 10 },
+34:       { key: 'market', url: '/models/market.glb', weight: 15 },
+35:       { key: 'environment', url: '/models/farm_environment.glb', weight: 25 }
+36:     ];
+37: 
+38:     let totalWeightLoaded = 0;
+39:     const updateProgress = (addWeight, status) => {
+40:       totalWeightLoaded = Math.min(100, totalWeightLoaded + addWeight);
+41:       if (onProgress) {
+42:         onProgress(totalWeightLoaded, status);
+43:       }
+44:     };
+45: 
+46:     for (const asset of assets) {
+47:       try {
+48:         const baseWeight = totalWeightLoaded;
+49:         updateProgress(0, `Loading ${asset.key}...`);
+50:         const gltf = await this.loadGLTF(asset.url, (ratio) => {
+51:           if (onProgress && ratio > 0 && ratio < 1) {
+52:             const currentSubProgress = baseWeight + (asset.weight * ratio * 0.9);
+53:             onProgress(currentSubProgress, `Loading ${asset.key} (${Math.round(ratio * 100)}%)...`);
+54:           }
+55:         });
+56:         this.models.set(asset.key, gltf);
+57:         this.processModel(asset.key, gltf.scene);
+58:         updateProgress(asset.weight, `Loaded ${asset.key}`);
+59:       } catch (err) {
+60:         console.warn(`Failed loading ${asset.url}:`, err);
+61:         // Ensure progress advances so loading screen does not get stuck at 75%
+62:         updateProgress(asset.weight, `Loaded ${asset.key} (ready)`);
+63:       }
+64:     }
+65: 
+66:     // Build the interactive object registry
+67:     this.buildRegistry();
+68:     return this.objectRegistry;
+69:   }
+70: 
+71:   loadGLTF(url, onSubProgress) {
+72:     return new Promise((resolve, reject) => {
+73:       const timeout = setTimeout(() => {
+74:         reject(new Error(`Timeout loading 3D asset ${url}`));
+75:       }, 60000);
+The above content does NOT show the entire file contents. If you need to view any lines of the file which were not shown to complete your task, call this tool again to view those lines.

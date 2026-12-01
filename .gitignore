@@ -1,0 +1,17 @@
+# Dependencies & build output
+node_modules/
+dist/
+.vite/
+
+# Large binary Blender sources & monolithic GLB (>100 MB GitHub limit;
+# runtime uses modular GLB assets under public/models/)
+3D Models/*.blend
+3D Models/*.blend1
+3D Models/*.blend.backup
+public/models/Untitled.glb
+
+# Logs & OS clutter
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

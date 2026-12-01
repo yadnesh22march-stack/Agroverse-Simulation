@@ -1,0 +1,11 @@
+ignore-missing-imports = [
+    "bpy",
+    "bpy.*",
+    "mathutils",
+    "mathutils.*",
+    "bmesh",
+    "bmesh.*"
+]
+
+[errors]
+missing-import = "ignore"

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>AgroVerse VR — The Farmer's Journey | Advanced Farming Simulation</title>
+  <meta name="description" content="Immersive, realistic, interactive WebXR farming simulation for Meta Quest 3S and PC. Operate tractors, plough fields, plant crops, manage irrigation, and harvest using Three.js & IWSDK." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <!-- 3D Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Loading & Asset Verification Screen -->
+  <div id="loading-screen" class="loading-overlay">
+    <div class="loading-card glass-panel">
+      <div class="brand-badge">
+        <span class="pulse-dot"></span> WebXR & Desktop Hybrid Simulation
+      </div>
+      <h1 class="game-title">AGROVERSE <span class="highlight">VR</span></h1>
+      <p class="game-subtitle">The Farmer's Journey — Agricultural Science & Machinery Simulator</p>
+
+      <div class="loading-progress-container">
+        <div class="progress-bar-bg">
+          <div id="loading-progress-fill" class="progress-bar-fill"></div>
+        </div>
+        <div class="loading-status-row">
+          <span id="loading-status-text">Parsing farmverse scene & GLB assets...</span>
+          <span id="loading-percentage">0%</span>
+        </div>
+      </div>
+
+      <div class="system-pills">
+        <span class="pill">Three.js r181</span>
+        <span class="pill">Meta IWSDK</span>
+        <span class="pill">Rapier 3D Physics</span>
+        <span class="pill">Quest 3S 6DoF</span>
+      </div>
+
+      <div id="enter-experience-actions" class="enter-actions" style="display: none;">
+        <button id="btn-start-desktop" class="action-btn desktop-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          Start PC Simulation
+        </button>
+        <button id="btn-enter-vr" class="action-btn vr-btn">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8z"/><circle cx="9" cy="12" r="2.5"/><circle cx="15" cy="12" r="2.5"/><path d="M11 14.5c.6-.5 1.4-.5 2 0"/></svg>
+          Enter VR (Meta Quest 3S)
+        </button>
+      </div>
+
+      <p class="controls-hint">
+        <strong>PC Controls:</strong> W/A/S/D to move, Mouse to look, Shift to sprint, F to enter/exit machinery, E to grab/interact, Tab for Dashboard.<br>
+        <strong>Quest 3S:</strong> 6DoF Headset tracking, Thumbstick locomotion/snap-turn, Grip to physically grab tools/steering wheel, Trigger for laser UI/tools.
+      </p>
+    </div>
+  </div>
+
+  <!-- In-Game Desktop HUD (Precision Ag OS / Professional Farming Simulator HUD) -->
+  <div id="game-hud" class="game-hud" style="display: none;">
+    <!-- Top Precision Ag Telemetry Strip -->
+    <header class="hud-top-bar glass-panel">
+      <div class="telemetry-brand">
+        <div class="system-status-indicator">
+          <span class="live-status-dot"></span>
+          <span class="system-brand-name">AGROVERSE <span class="tag-os">TELEMETRY OS</span></span>
+        </div>
+        <div class="rtk-badge">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="m12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+          <span>RTK GPS DUAL-FIX · 2.1cm</span>
+        </div>
+      </div>
+
+      <div class="farmer-profile">
+        <div class="farmer-meta">
+          <span id="hud-farmer-level" class="farmer-level">LEVEL 1 · PRECISION AG APPRENTICE</span>
+          <span id="hud-farmer-name" class="farmer-name">OPERATOR #AG-8530</span>
+        </div>
+      </div>
+
+      <div class="hud-stat-group">
+        <div class="stat-item" title="Operating Capital">
+          <span class="stat-label">CAPITAL</span>
+          <span id="hud-money" class="stat-val">$2,500</span>
+        </div>
+        <div class="stat-item" title="Experience & Skill Progress">
+          <span class="stat-label">EXPERIENCE</span>
+          <span id="hud-xp" class="stat-val">100 XP</span>
+        </div>
+        <div class="stat-item" title="Local Simulation Time">
+          <span class="stat-label">TIME</span>
+          <span id="hud-time" class="stat-val">09:55 AM</span>
+        </div>
+        <div class="stat-item" title="Time Acceleration">
+          <span class="stat-label">TIME RATE</span>
+          <span id="hud-timescale" class="stat-val">1.0x</span>
+        </div>
+      </div>
+
+      <div class="hud-quick-actions">
+        <button id="btn-hud-vr-toggle" class="hud-icon-btn hud-vr-btn" title="Toggle VR Controls / Launch Meta Quest 3S WebXR">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-4l-3-3h-4l-3 3H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="7.5" cy="12" r="1.5"/><circle cx="16.5" cy="12" r="1.5"/></svg>
+          <span id="btn-hud-vr-text">VR Mode</span>
+        </button>
+        <button id="btn-toggle-dashboard" class="hud-icon-btn" title="Open Farm Dashboard (Tab)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          Dashboard <kbd class="kbd-hint">Tab</kbd>
+        </button>
+        <button id="btn-toggle-time" class="hud-icon-btn" title="Cycle Lighting: Sunset Evening / Golden Hour / Evening / Midday">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <span id="btn-hud-time-label">Sunset Evening</span>
+        </button>
+        <button id="btn-toggle-audio" class="hud-icon-btn" title="Toggle Spatial Audio">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+        <button id="btn-restart-mission" class="hud-icon-btn" title="Reset View">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mission & Agronomy Directives (Tactical Precision HUD) -->
+    <div id="hud-mission-card" class="hud-mission-card glass-panel">
+      <div class="mission-header">
+        <span class="mission-badge">OPERATIONAL DIRECTIVE</span>
+        <span id="hud-mission-number" class="mission-num">SCENE 04 / 13</span>
+      </div>
+      <h3 id="hud-mission-title" class="mission-title">Soil Science & Inspection</h3>
+      <p id="hud-mission-objective" class="mission-objective">Drive to the field edge and verify seedbed moisture readiness.</p>
+      
+      <div class="mission-progress-container">
+        <div class="mission-progress-bar">
+          <div id="hud-mission-progress-fill" class="mission-progress-fill" style="width: 31%;"></div>
+        </div>
+        <div class="mission-progress-meta">
+          <span id="hud-mission-step-text">Drive tractor to field boundary</span>
+          <span id="hud-mission-xp-reward" class="reward-tag">+125 XP</span>
+        </div>
+      </div>
+
+      <!-- Integrated Field Guidance & Keybindings -->
+      <div id="hud-step-guide-card" class="step-guide-box">
+        <div class="step-guide-header">
+          <span class="step-label">PROCEDURE:</span>
+          <span class="step-beacon-marker">Follow 3D Beacon</span>
+        </div>
+        <div id="hud-step-guide-text" class="step-guide-text">
+          Drive the tractor forward to the field entrance. Press [Tab] to inspect soil sensors.
+        </div>
+        <div id="hud-step-key-matrix" class="step-key-matrix">
+          <span class="key-chip"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</span>
+          <span class="key-chip"><kbd>F</kbd> Cabin</span>
+          <span class="key-chip"><kbd>C</kbd> / <kbd>V</kbd> Camera POV</span>
+          <span class="key-chip"><kbd>H</kbd> Hitch Plow</span>
+          <span class="key-chip"><kbd>E</kbd> Lower Plow</span>
+          <span class="key-chip"><kbd>T</kbd> NDVI Heatmap</span>
+          <span class="key-chip"><kbd>Tab</kbd> Telemetry</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Agronomy Telemetry & Radio Dispatch (Professional Field Radio Link) -->
+    <div id="hud-instructor-toast" class="hud-instructor-toast glass-panel" style="display: none;">
+      <div class="radio-transmission-indicator">
+        <div class="radio-bars">
+          <span class="r-bar"></span>
+          <span class="r-bar"></span>
+          <span class="r-bar"></span>
+          <span class="r-bar"></span>
+        </div>
+      </div>
+      <div class="instructor-speech">
+        <div class="instructor-title">AGRONOMY DISPATCH // TELEMETRY LINK 142.85 MHz</div>
+        <div id="hud-instructor-text" class="instructor-body">"Before tillage, inspect your soil moisture. Pick up the digital soil probe near the field edge by pressing E to verify seedbed readiness."</div>
+      </div>
+    </div>
+
+    <!-- Contextual Proximity Action Prompt (Precision Ag Action Directive) -->
+    <div id="hud-action-prompt" class="hud-action-prompt" style="display: none;">
+      <div class="prompt-status-indicator">
+        <span class="prompt-pulse-dot"></span>
+        <span class="prompt-tag">DIRECTIVE</span>
+      </div>
+      <span id="hud-action-prompt-text" class="prompt-text">Press <kbd>E</kbd> to Launch Crop Survey Mission</span>
+    </div>
+
+    <!-- Vehicle Telemetry Overlay (Precision Ag CommandCenter Gen 4 Display) -->
+    <div id="hud-vehicle-telemetry" class="hud-vehicle-telemetry glass-panel" style="display: none;">
+      <div class="telemetry-top-header">
+        <div class="telemetry-vehicle-info">
+          <span id="hud-vehicle-name" class="vehicle-title">JOHN DEERE 8530 // 330 HP</span>
+          <span class="telemetry-system-tag">COMMANDCENTER™ GEN 4</span>
+        </div>
+        <span id="hud-vehicle-status" class="status-running">● ENGINE ONLINE</span>
+      </div>
+
+      <!-- Core Telemetry Gauges Grid -->
+      <div class="telemetry-grid">
+        <div class="telemetry-metric">
+          <span class="metric-label">GROUND SPEED</span>
+          <span id="hud-speed-val" class="metric-val">0.0 <small>km/h</small></span>
+        </div>
+        <div class="telemetry-metric">
+          <span class="metric-label">ENGINE SPEED</span>
+          <span id="hud-rpm-val" class="metric-val">850 <small>RPM</small></span>
+        </div>
+        <div class="telemetry-metric">
+          <span class="metric-label">TRANSMISSION</span>
+          <span id="hud-gear-val" class="metric-val">D</span>
+        </div>
+        <div class="telemetry-metric">
+          <span class="metric-label">FIELD COVERAGE</span>
+          <span id="hud-coverage-val" class="metric-val">0%</span>
+        </div>
+      </div>
+
+      <!-- Subsystem Status Indicators -->
+      <div class="telemetry-subsystems">
+        <div class="subsystem-item">
+          <span class="subsystem-label">3-PT REAR HITCH:</span>
+          <span id="hud-hitch-indicator" class="subsystem-val status-connected">ATTACHED (CULTIVATOR)</span>
+        </div>
+        <div class="subsystem-item">
+          <span class="subsystem-label">CAMERA POV:</span>
+          <span id="hud-camera-pov-badge" class="subsystem-val">3RD PERSON (GTA CHASE)</span>
+        </div>
+      </div>
+
+      <!-- Interactive Quick-Action Controls -->
+      <div class="telemetry-interactive-actions">
+        <button id="btn-toggle-hitch" class="telemetry-btn" title="Attach or Detach Implement (H)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          Detach Implement <kbd>H</kbd>
+        </button>
+        <button id="btn-toggle-camera-view" class="telemetry-btn" title="Toggle Camera POV (C)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Camera POV <kbd>C</kbd>
+        </button>
+        <button id="btn-toggle-plow-height" class="telemetry-btn" title="Raise / Lower Implement (E)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+          Lower/Raise <kbd>E</kbd>
+        </button>
+        <button id="btn-exit-cabin" class="telemetry-btn btn-danger" title="Exit Machinery Cabin (F)">
+          Exit Cabin <kbd>F</kbd>
+        </button>
+      </div>
+    </div>
+
+    <!-- Autonomous Precision AG-Drone Quick Action Widget -->
+    <div id="hud-drone-widget" class="hud-drone-widget glass-panel">
+      <div class="drone-widget-header">
+        <span class="drone-badge-icon">🛸</span>
+        <div class="drone-info">
+          <span class="drone-title">AG-DRONE X4 SURVEYOR</span>
+          <span id="hud-drone-status" class="drone-status-tag">STANDBY ON PAD</span>
+        </div>
+      </div>
+      <div class="drone-action-buttons">
+        <button id="btn-hud-drone-toggle" class="drone-action-btn" title="Launch or Land Autonomous Drone">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span id="btn-hud-drone-text">Launch Crop Survey</span>
+        </button>
+        <button id="btn-hud-ndvi-toggle" class="drone-action-btn drone-ndvi-btn" title="Toggle Multispectral NDVI Heatmap (T)">
+          <span class="btn-icon">🌿</span>
+          <span id="btn-hud-ndvi-text">NDVI Thermal Mode <kbd>T</kbd></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Crosshair / Reticle for PC Interaction -->
+    <div id="pc-crosshair" class="pc-crosshair">
+      <div class="crosshair-dot"></div>
+      <div id="interaction-prompt" class="interaction-prompt" style="display: none;">
+        <span class="key-tag">E</span> <span id="prompt-text">Interact</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal / Overlay Farm Dashboard (Tab key or button) -->
+  <div id="farm-dashboard-modal" class="modal-overlay" style="display: none;">
+    <div class="dashboard-window glass-panel">
+      <div class="dashboard-header">
+        <div class="tab-buttons">
+          <button class="dash-tab-btn active" data-tab="overview">Farm Overview</button>
+          <button class="dash-tab-btn" data-tab="soil">Soil & Crop Science</button>
+          <button class="dash-tab-btn" data-tab="machinery">Machinery & Implements</button>
+          <button class="dash-tab-btn" data-tab="market">Agricultural Market</button>
+          <button class="dash-tab-btn" data-tab="education">Learning Modules</button>
+          <button class="dash-tab-btn" data-tab="achievements">Achievements</button>
+        </div>
+        <button id="btn-close-dashboard" class="close-btn">&times;</button>
+      </div>
+
+      <div class="dashboard-content">
+        <!-- Tab: Overview -->
+        <div id="tab-overview" class="dash-tab-content active">
+          <div class="dash-cards-grid">
+            <div class="dash-card">
+              <h4>Farm Status</h4>
+              <p>Total Land: <strong>12.5 Hectares</strong></p>
+              <p>Active Crop: <strong id="dash-active-crop">Wheat (Triticum aestivum)</strong></p>
+              <p>Growth Stage: <strong id="dash-crop-stage">Tillering / Vegetative</strong></p>
+              <p>Soil Moisture: <strong id="dash-soil-moisture">68% (Optimal)</strong></p>
+              <p>Soil Nutrients (NPK): <strong>High (Nitrogen rich)</strong></p>
+            </div>
+            <div class="dash-card">
+              <h4>Fleet & Equipment</h4>
+              <p>&bull; <strong>John Deere 8530 Tractor</strong>: Ready</p>
+              <p>&bull; <strong>Field Cultivator / Plough</strong>: Attached (3-point hitch)</p>
+              <p>&bull; <strong>Combine Harvester</strong>: Standby in Yard</p>
+              <p>&bull; <strong>Tractor Trolley</strong>: Unloaded</p>
+            </div>
+            <div class="dash-card">
+              <h4>Simulation Controls</h4>
+              <div class="speed-btn-row">
+                <button class="timescale-btn" data-speed="1">1x (Real)</button>
+                <button class="timescale-btn" data-speed="2">2x</button>
+                <button class="timescale-btn" data-speed="5">5x</button>
+                <button class="timescale-btn" data-speed="10">10x (Fast)</button>
+              </div>
+              <div class="weather-btn-row" style="margin-top: 10px;">
+                <button class="weather-btn" data-weather="sunny">☀️ Sunny</button>
+                <button class="weather-btn" data-weather="cloudy">⛅ Cloudy</button>
+                <button class="weather-btn" data-weather="rainy">🌧️ Rain</button>
+              </div>
+              <div class="time-btn-row" style="margin-top: 10px;">
+                <button class="time-btn active" data-time="afternoon">🌅 Sunset Evening (Default)</button>
+                <button class="time-btn" data-time="golden_hour">🌾 Golden Hour</button>
+                <button class="time-btn" data-time="evening">🌇 Evening</button>
+                <button class="time-btn" data-time="midday">☀️ Bright Midday</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Soil Science -->
+        <div id="tab-soil" class="dash-tab-content">
+          <h3>Soil Science & Precision Agriculture</h3>
+          <p>Proper soil preparation is crucial for root penetration, water filtration, and crop yield.</p>
+          <div class="soil-stats-panel">
+            <div class="soil-meter">
+              <span>Soil Aeration</span>
+              <div class="meter-bar"><div id="soil-aeration-fill" style="width: 82%;"></div></div>
+            </div>
+            <div class="soil-meter">
+              <span>Compaction Risk</span>
+              <div class="meter-bar"><div id="soil-compaction-fill" style="width: 25%; background: #eab308;"></div></div>
+            </div>
+            <div class="soil-meter">
+              <span>Hydraulic Conductivity</span>
+              <div class="meter-bar"><div id="soil-hydraulic-fill" style="width: 74%;"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Machinery -->
+        <div id="tab-machinery" class="dash-tab-content">
+          <h3>Machinery Operation Manual</h3>
+          <div class="machinery-manual-grid">
+            <div class="manual-item">
+              <h4>John Deere 8530 Tractor</h4>
+              <p>Equipped with 330 HP engine, continuously variable transmission, and heavy-duty 3-point hitch.</p>
+            </div>
+            <div class="manual-item">
+              <h4>Field Cultivator</h4>
+              <p>Triple shank row design with depth-control wheels for turning topsoil and aerating seed beds.</p>
+            </div>
+            <div class="manual-item">
+              <h4>Combine Harvester</h4>
+              <p>Features rotary reel, cutting bar, transverse auger, and high-capacity unloading auger for grain collection.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Market -->
+        <div id="tab-market" class="dash-tab-content">
+          <h3>Commodities & Grain Exchange</h3>
+          <table class="market-table">
+            <thead>
+              <tr>
+                <th>Crop Type</th>
+                <th>Current Price / Ton</th>
+                <th>Storage Inventory</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="market-tbody">
+              <tr>
+                <td>Wheat (Grade 1)</td>
+                <td>$245 / t</td>
+                <td id="market-inv-wheat">0.0 t</td>
+                <td><button id="btn-sell-wheat" class="sell-btn">Sell Grain</button></td>
+              </tr>
+              <tr>
+                <td>Corn / Maize</td>
+                <td>$195 / t</td>
+                <td id="market-inv-corn">0.0 t</td>
+                <td><button class="sell-btn" disabled>Sell Grain</button></td>
+              </tr>
+              <tr>
+                <td>Soybean</td>
+                <td>$430 / t</td>
+                <td id="market-inv-soy">0.0 t</td>
+                <td><button class="sell-btn" disabled>Sell Grain</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tab: Education -->
+        <div id="tab-education" class="dash-tab-content">
+          <h3>Agricultural Science Curriculum</h3>
+          <div class="edu-modules-list">
+            <div class="edu-card">
+              <h4>Module 1: Tillage & Soil Conservation</h4>
+              <p>Learn how ploughing affects soil microbial activity, moisture retention, and weed suppression.</p>
+            </div>
+            <div class="edu-card">
+              <h4>Module 2: Precision Seed Planting</h4>
+              <p>Optimizing seed depth (3-5 cm for wheat) to guarantee high germination rates and uniform emergence.</p>
+            </div>
+            <div class="edu-card">
+              <h4>Module 3: Smart Irrigation Systems</h4>
+              <p>Comparing drip, sprinkler, and furrow systems to maximize water use efficiency (WUE).</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Achievements -->
+        <div id="tab-achievements" class="dash-tab-content">
+          <h3>Farmer Achievements</h3>
+          <div id="achievements-grid" class="achievements-grid">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive 3D Quiz Modal Dialog -->
+  <div id="quiz-modal" class="modal-overlay" style="display: none;">
+    <div class="quiz-card glass-panel">
+      <div class="quiz-badge">AGRICULTURAL KNOWLEDGE CHALLENGE</div>
+      <h3 id="quiz-question-title" class="quiz-question">Why is appropriate seed depth important for crop production?</h3>
+      <div id="quiz-options-container" class="quiz-options">
+        <!-- Dynamically populated options -->
+      </div>
+      <div id="quiz-feedback" class="quiz-feedback" style="display: none;"></div>
+      <button id="quiz-continue-btn" class="action-btn" style="display: none; margin-top: 16px;">Continue Journey (Press Enter ↵)</button>
+      <div class="quiz-nav-hints">
+        <span class="quiz-hint-item"><kbd>↑</kbd> <kbd>↓</kbd> Select Option</span>
+        <span class="quiz-hint-item"><kbd>Enter</kbd> Confirm Answer</span>
+        <span class="quiz-hint-item"><kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>D</kbd> Quick Pick</span>
+        <span class="quiz-hint-item">🖱️ Clickable</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Entry Script -->
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
