@@ -26,13 +26,15 @@ export class AssetManager {
   }
 
   async loadAll(onProgress) {
+    const rawBase = import.meta.env?.BASE_URL || '/';
+    const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
     const assets = [
-      { key: 'tractor', url: '/models/tractor.glb?v=clear_glass_v3', weight: 15 },
-      { key: 'harvester', url: '/models/combine_harvester.glb', weight: 20 },
-      { key: 'cultivator', url: '/models/cultivator.glb', weight: 15 },
-      { key: 'trolley', url: '/models/trolley.glb', weight: 10 },
-      { key: 'market', url: '/models/market.glb', weight: 15 },
-      { key: 'environment', url: '/models/farm_environment.glb', weight: 25 }
+      { key: 'tractor', url: `${base}models/tractor.glb?v=clear_glass_v3`, weight: 15 },
+      { key: 'harvester', url: `${base}models/combine_harvester.glb`, weight: 20 },
+      { key: 'cultivator', url: `${base}models/cultivator.glb`, weight: 15 },
+      { key: 'trolley', url: `${base}models/trolley.glb`, weight: 10 },
+      { key: 'market', url: `${base}models/market.glb`, weight: 15 },
+      { key: 'environment', url: `${base}models/farm_environment.glb`, weight: 25 }
     ];
 
     let totalWeightLoaded = 0;

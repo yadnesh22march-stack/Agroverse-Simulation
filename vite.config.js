@@ -3,8 +3,9 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
 
 export default defineConfig(({ mode }) => {
   // Always enable HTTPS unless explicitly running in http mode, because WebXR requires a secure context
-  const isHttps = mode !== 'http' && process.env.HTTP !== 'true';
+  const isHttps = mode !== 'http' && mode !== 'pages' && process.env.HTTP !== 'true';
   return {
+    base: mode === 'pages' ? '/Agroverse-Simulation/' : '/',
     plugins: isHttps ? [basicSsl()] : [],
     server: {
       host: true,
